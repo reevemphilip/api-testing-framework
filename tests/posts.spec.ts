@@ -100,3 +100,24 @@ test("PUT /posts/1 updates a post", async ({ request }) => {
   expect(returnedPost.body).toBe(updatedPost.body);
   expect(returnedPost.userId).toBe(updatedPost.userId);
 });
+
+test("PATCH /posts/1 partially updates a post", async ({ request }) => {
+  const patchData = {
+    title: "Partially Updated API Testing Title",
+  };
+
+  const response = await request.patch("/posts/1", {
+    data: patchData,
+  });
+
+  expect(response.status()).toBe(200);
+
+  const returnedPost = await response.json();
+
+  validatePost(returnedPost);
+
+  expect(returnedPost.id).toBe(1);
+  expect(returnedPost.title).toBe(patchData.title);
+  expect(returnedPost.body).toBeTruthy();
+  expect(returnedPost.userId).toBe(1);
+});
