@@ -5,13 +5,15 @@
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check": "biome check ."
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
