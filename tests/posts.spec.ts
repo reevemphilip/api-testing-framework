@@ -74,3 +74,29 @@ expect(createdPost.body).toBe(newPost.body);
 expect(createdPost.userId).toBe(newPost.userId);
 expect(createdPost.id).toBeGreaterThan(0);
 });
+
+test('PUT /posts/1 updates a post', async ({ request }) => {
+  const updatedPost = {
+    id: 1,
+    title: 'Updated API Testing Title',
+    body: 'Testing a full resource update with PUT.',
+    userId: 1,
+  };
+
+  const response = await request.put('/posts/1', {
+    data: updatedPost,
+  });
+
+  expect(response.status()).toBe(200);
+
+  const returnedPost = await response.json();
+
+  console.log('PUT Response:', JSON.stringify(returnedPost, null, 2));
+
+  validatePost(returnedPost);
+
+  expect(returnedPost.id).toBe(updatedPost.id);
+  expect(returnedPost.title).toBe(updatedPost.title);
+  expect(returnedPost.body).toBe(updatedPost.body);
+  expect(returnedPost.userId).toBe(updatedPost.userId);
+});
