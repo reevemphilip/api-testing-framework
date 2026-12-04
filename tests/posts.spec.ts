@@ -102,6 +102,14 @@ test("PUT /posts/1 updates a post", async ({ request }) => {
 });
 
 test("PATCH /posts/1 partially updates a post", async ({ request }) => {
+  const originalResponse = await request.get("/posts/1");
+
+  expect(originalResponse.status()).toBe(200);
+
+  const originalPost = await originalResponse.json();
+
+  validatePost(originalPost);
+
   const patchData = {
     title: "Partially Updated API Testing Title",
   };
@@ -116,8 +124,8 @@ test("PATCH /posts/1 partially updates a post", async ({ request }) => {
 
   validatePost(returnedPost);
 
-  expect(returnedPost.id).toBe(1);
+  expect(returnedPost.id).toBe(originalPost.id);
   expect(returnedPost.title).toBe(patchData.title);
-  expect(returnedPost.body).toBeTruthy();
-  expect(returnedPost.userId).toBe(1);
+  expect(returnedPost.body).toBe(originalPost.body);
+  expect(returnedPost.userId).toBe(originalPost.userId);
 });
