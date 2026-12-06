@@ -1,17 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { PostsClient } from "../src/clients/posts.client";
+import { buildNewPost, buildPost } from "../src/data/post.builder";
 import { validatePost } from "../src/validators/post.validator";
 
 test("GET /posts returns a list of posts", async ({ request }) => {
-  const response = await request.get("/posts");
+  const postsClient = new PostsClient(request);
+  const result = await postsClient.getPosts();
 
-  expect(response.status()).toBe(200);
+  expect(result.status).toBe(200);
 
-  const posts = await response.json();
+  const posts = result.data;
 
-  console.log("API Response:", JSON.stringify(posts[0], null, 2));
+  if (!posts) {
+    throw new Error("Expected the posts response to contain data");
+  }
 
   expect(Array.isArray(posts)).toBe(true);
   expect(posts.length).toBeGreaterThan(0);
+
+  // console.log("API Response:", JSON.stringify(posts[0], null, 2));
 
   const firstPost = posts[0];
 
@@ -21,19 +28,22 @@ test("GET /posts returns a list of posts", async ({ request }) => {
 });
 
 test("GET /posts/9999 returns 404 for a missing post", async ({ request }) => {
-  const response = await request.get("/posts/9999");
+  const postsClient = new PostsClient(request);
+  const result = await postsClient.getPost(9999);
 
-  expect(response.status()).toBe(404);
+  expect(result.status).toBe(404);
+  expect(result.data).toBeUndefined();
 });
 
 test("GET /posts/1 returns a single post", async ({ request }) => {
-  const response = await request.get("/posts/1");
+  const postsClient = new PostsClient(request);
+  const result = await postsClient.getPost(1);
 
-  expect(response.status()).toBe(200);
+  expect(result.status).toBe(200);
 
-  const post = await response.json();
+  const post = result.data;
 
-  console.log("Single Post Response:", JSON.stringify(post, null, 2));
+  // console.log("Single Post Response:", JSON.stringify(post, null, 2));
 
   validatePost(post);
 
@@ -41,31 +51,27 @@ test("GET /posts/1 returns a single post", async ({ request }) => {
 });
 
 test("DELETE /posts/1 returns a successful response", async ({ request }) => {
-  const response = await request.delete("/posts/1");
+  const postsClient = new PostsClient(request);
+  const result = await postsClient.deletePost(1);
 
-  console.log("DELETE Status:", response.status());
-  console.log("DELETE Response:", await response.json());
+  // console.log("DELETE Status:", result.status);
+  // console.log("DELETE Response:", result.data);
 
-  expect(response.status()).toBe(200);
-  expect(await response.json()).toEqual({});
+  expect(result.status).toBe(200);
+  expect(await result.data).toEqual({});
 });
 
 test("POST /posts creates a new post", async ({ request }) => {
-  const newPost = {
-    title: "API Testing with Playwright",
-    body: "Learning to validate API requests and responses.",
-    userId: 1,
-  };
+  const postsClient = new PostsClient(request);
+  const newPost = buildNewPost();
 
-  const response = await request.post("/posts", {
-    data: newPost,
-  });
+  const result = await postsClient.createPost(newPost);
 
-  expect(response.status()).toBe(201);
+  expect(result.status).toBe(201);
 
-  const createdPost = await response.json();
+  const createdPost = result.data;
 
-  console.log("POST Response:", JSON.stringify(createdPost, null, 2));
+  // console.log("POST Response:", JSON.stringify(createdPost, null, 2));
 
   validatePost(createdPost);
 
@@ -76,22 +82,19 @@ test("POST /posts creates a new post", async ({ request }) => {
 });
 
 test("PUT /posts/1 updates a post", async ({ request }) => {
-  const updatedPost = {
-    id: 1,
+  const postsClient = new PostsClient(request);
+  const updatedPost = buildPost({
     title: "Updated API Testing Title",
     body: "Testing a full resource update with PUT.",
-    userId: 1,
-  };
-
-  const response = await request.put("/posts/1", {
-    data: updatedPost,
   });
 
-  expect(response.status()).toBe(200);
+  const result = await postsClient.updatePost(updatedPost);
 
-  const returnedPost = await response.json();
+  expect(result.status).toBe(200);
 
-  console.log("PUT Response:", JSON.stringify(returnedPost, null, 2));
+  const returnedPost = result.data;
+
+  // console.log("PUT Response:", JSON.stringify(returnedPost, null, 2));
 
   validatePost(returnedPost);
 
@@ -102,11 +105,13 @@ test("PUT /posts/1 updates a post", async ({ request }) => {
 });
 
 test("PATCH /posts/1 partially updates a post", async ({ request }) => {
-  const originalResponse = await request.get("/posts/1");
+  const postsClient = new PostsClient(request);
 
-  expect(originalResponse.status()).toBe(200);
+  const originalResult = await postsClient.getPost(1);
 
-  const originalPost = await originalResponse.json();
+  expect(originalResult.status).toBe(200);
+
+  const originalPost = originalResult.data;
 
   validatePost(originalPost);
 
@@ -114,13 +119,11 @@ test("PATCH /posts/1 partially updates a post", async ({ request }) => {
     title: "Partially Updated API Testing Title",
   };
 
-  const response = await request.patch("/posts/1", {
-    data: patchData,
-  });
+  const result = await postsClient.patchPost(1, patchData);
 
-  expect(response.status()).toBe(200);
+  expect(result.status).toBe(200);
 
-  const returnedPost = await response.json();
+  const returnedPost = result.data;
 
   validatePost(returnedPost);
 
@@ -128,4 +131,15 @@ test("PATCH /posts/1 partially updates a post", async ({ request }) => {
   expect(returnedPost.title).toBe(patchData.title);
   expect(returnedPost.body).toBe(originalPost.body);
   expect(returnedPost.userId).toBe(originalPost.userId);
+});
+
+test("post validator rejects invalid post data", () => {
+  expect(() =>
+    validatePost({
+      id: "not a number",
+      userId: 1,
+      title: "Example title",
+      body: "Example body",
+    }),
+  ).toThrow();
 });

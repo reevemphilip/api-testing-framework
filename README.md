@@ -43,7 +43,9 @@ The tests use the JSONPlaceholder API and currently cover:
 - `GET /posts/9999` — checks the response for a missing post
 - `POST /posts` — validates the created-post response
 - `PUT /posts/1` — validates the updated-post response
+- `PATCH /posts/1` — validates the partially updated response
 - `DELETE /posts/1` — checks the successful delete response
+- Post validator — verifies invalid post data is rejected
 
 The write endpoints use JSONPlaceholder's simulated API behavior; changes are not persisted.
 
